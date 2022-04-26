@@ -5,7 +5,6 @@ This wiki is a destination for various tutorials, tips, and examples spanning fr
 Feel free to use the sidebar to navigate. 
 
 Sources used:
-
-Link to Dr. Stitt's SystemVerilog tutorial: https://github.com/ARC-Lab-UF/sv-tutorial
-Intel Training Modules: https://github.com/ARC-Lab-UF/intel-training-modules
-Doulos Training Resources: https://www.doulos.com
+* [Link to Dr. Stitt's SystemVerilog Tutorial](https://github.com/ARC-Lab-UF/sv-tutorial)
+* [Intel Training Modules](https://github.com/ARC-Lab-UF/intel-training-modules)
+* [Doulos Training Resources](https://www.doulos.com)
