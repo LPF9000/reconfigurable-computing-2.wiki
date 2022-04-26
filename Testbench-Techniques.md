@@ -287,35 +287,7 @@ Interestingly, this means that any reference to the clock here will always be 0,
 ```
    assert property(@(posedge clk) out == reference_queue[0]);
 ```
-
-## Tagging and Serving
-The following example is using Tagging and Serving so we can track the writes, so when a read occurs, we can find out which write corresponds to a read. This example corresponds to the write and reads that occur within a fifo:
-```
-  assert property (@(posedge clk) DUT.valid_wr |-> !full);
-  assert property (@(posedge clk) DUT.valid_rd |-> !empty);
-
-   int tag=0, serving=0;   
-   function void inc_tag();
-      tag = tag + 1'b1;
-   endfunction
-   
-   function void inc_serving();
-      serving = serving + 1'b1; 
-   endfunction
-```    
-The following example says, when there is a valid write, we are going to store the current tag value (local wr_tag), increments the tag, saves the write data into the local data variable, it then checks for the first_match within a sequence of indefinite amount of time, that there is a valid read that corresponds to the write tag. It then increments the serving, waits one cycle, and then it verifies the read data. 
-
-```
-   property check_output;
-      int wr_tag;
-      logic [WIDTH-1:0] data;     
-    
-      @(posedge clk) (wr_en && !full, wr_tag=tag, inc_tag(), data=wr_data) |-> first_match(##[1:$] (rd_en && !empty && serving==wr_tag, inc_serving())) ##1 rd_data==data;
-   endproperty
-            
-   ap_check_output : assert property (check_output);  
-```
-## Reference Queue on a FIFO
+### Reference Queue on a FIFO
 This is the same example as the previous queue, but with a FIFO. The following will imitate the functionality of a FIFO with a queue:
 ```
    assert property (@(posedge clk) DUT.valid_wr |-> !full);
@@ -350,4 +322,32 @@ Push the write data on a valid write:
 Assertion property to determin if the `rd_data` is correct:
 ```
    assert property(@(posedge clk) rd_en && !empty |=> rd_data == correct_rd_data); 
+```
+
+## Tagging and Serving
+The following example is using Tagging and Serving so we can track the writes, so when a read occurs, we can find out which write corresponds to a read. This example corresponds to the write and reads that occur within a fifo:
+```
+  assert property (@(posedge clk) DUT.valid_wr |-> !full);
+  assert property (@(posedge clk) DUT.valid_rd |-> !empty);
+
+   int tag=0, serving=0;   
+   function void inc_tag();
+      tag = tag + 1'b1;
+   endfunction
+   
+   function void inc_serving();
+      serving = serving + 1'b1; 
+   endfunction
+```    
+The following example says, when there is a valid write, we are going to store the current tag value (local wr_tag), increments the tag, saves the write data into the local data variable, it then checks for the first_match within a sequence of indefinite amount of time, that there is a valid read that corresponds to the write tag. It then increments the serving, waits one cycle, and then it verifies the read data. 
+
+```
+   property check_output;
+      int wr_tag;
+      logic [WIDTH-1:0] data;     
+    
+      @(posedge clk) (wr_en && !full, wr_tag=tag, inc_tag(), data=wr_data) |-> first_match(##[1:$] (rd_en && !empty && serving==wr_tag, inc_serving())) ##1 rd_data==data;
+   endproperty
+            
+   ap_check_output : assert property (check_output);  
 ```
