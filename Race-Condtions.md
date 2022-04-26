@@ -18,11 +18,11 @@ changed to:
 x <= i
 ```
 
-#### Race #2 Continuous Assignments
+### Race #2 Continuous Assignments
 
 There is no deterministic order when using continuous assignments. Whenever the right-hand side of the operand of a continuous assignment changes, it assigns it to the left side. But if there is another process also making changes, there is no guarantee when the left-hand side will update. 
 
-#### Race #3 Reset Race
+### Race #3 Reset Race
 
 Changing the reset should be done with a non-blocking assignment, reset gets updated at the end of a time step, so when a block reads reset, it will always be the previous value. This also has the effect of not setting/clearing the reset until the next clock cycle.
 
