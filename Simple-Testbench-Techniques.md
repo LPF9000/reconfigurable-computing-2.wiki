@@ -1,4 +1,4 @@
-# Simple testbenches and basics
+# The Basics
 The following will demonstrate to create a simple testbench for a 2x1 mux. 
 
 ## Initial Setup
