@@ -1,6 +1,5 @@
-# Testbench Techniques
-## Simple testbenches and basics
-### Generating a clock
+# Simple testbenches and basics
+## Generating a clock
 Instead of this:
 ```
    initial begin : generate_clock
@@ -22,9 +21,9 @@ Here we change the always block to an initial block with an infinite loop. We do
       // Disable the other initial blocks so that the simulation terminates.
       disable generate_clock;
 ```
-### Assertions
+## Assertions
 
-#### Immediate Assertions
+### Immediate Assertions
 Immediate assertions are procedural statements mainly used in simulation. 
 ```  
 if (A == B) ...  // Simply checks if A equals B
@@ -41,7 +40,7 @@ if (A == B) ...  // Simply checks if A equals B
  assert (A == B) $display ("OK. A equals B");
     else $error("It's gone wrong");
  ```
- #### Concurrent Assertions
+ ### Concurrent Assertions
  Let's say we want the behavior of our design to behave as such:
  "The done signal should be cleared at least 2 cycles after the go signal is asserted"
  
@@ -53,7 +52,7 @@ if (A == B) ...  // Simply checks if A equals B
  
 This assertion is only checked when a rising clock edge have occurred, so go and done are sampled on the rising edge of clock. 
 
-#### Implication
+### Implication
 The implication construct (`|->`) allows a user to monitor sequences based on satisfying some criteria, e.g. attach a precondition to a sequence and evaluate the sequence only if the condition is successful. The left-hand side operand of the implication is called the antecedent sequence expression, while the right-hand side is called the consequent sequence expression.
 
 If there is no match of the antecedent sequence expression, implication succeeds vacuously by returning true. If there is a match, for each successful match of the antecedent sequence expression, the consequent sequence expression is separately evaluated, beginning at the end point of the match.
@@ -65,7 +64,7 @@ For overlapped implication, if there is a match for the antecedent sequence expr
 For non-overlapped implication, the first element of the consequent sequence expression
 is evaluated on the next clock tick.
 
-#### Properties and Sequences
+### Properties and Sequences
 Complex properties can be built using sequences, and both properties and sequences can be declared separately. 
 ```
   sequence request
@@ -83,7 +82,7 @@ Complex properties can be built using sequences, and both properties and sequenc
   assert property (handshake);
 ```
 
-#### disable iff
+### disable iff
 
 `disable iff` disables the property if the expression it is checking is active. This is normally used for reset checking and if reset is active, then property is disabled. 
 ``` 
@@ -108,17 +107,17 @@ This property checks (on a rising `clk`) that if in is asserted, then `out` shou
    // The always block from the previous testbench can be simplified to this:
    always @(rst) #1 assert(out == 1'b0);  
 ```
-##### Testing a synchronous Reset on a flip flop
+#### Testing a synchronous Reset on a flip flop
 ```
 assert property (@(posedge clk) rst |=> !out);
 ```
-##### Testing an asynchronous reset
+#### Testing an asynchronous reset
 ```
 always @(rst) #1 assert(!out);
 ```
-### Coverage
+## Coverage
 In order to monitor sequences and other behavioral aspects, cover property statements can be used. 
-#### Cover Properties
+### Cover Properties
 For example, let's say we hae an adder. We would like to check that there was at least one test where there was a carry in, and at least one test that generated a carry out:
 ```
    cp_carry_in : cover property (@(posedge clk) carry_in);
@@ -135,8 +134,8 @@ Here we check to make sure both inputs are tested with their maximum amounts. To
    cp_in1_max : cover property (@(posedge clk) in1 == {WIDTH{1'b1}});
 ```
 
-## Advanced Testbench Techniques
-### Reference Queue
+# Advanced Testbench Techniques
+## Reference Queue
 This example uses a localparam in the module declaration:
 ```
    localparam logic [WIDTH-1:0] RESET_VALUE = '0; 
@@ -171,7 +170,7 @@ Example code:
 ```
 The above replicates a delay module, which imitates a shift register inside of a delay. 
 
-### Tagging and Serving
+## Tagging and Serving
 The following example is using Tagging and Serving so we can track the writes, so when a read occurs, we can find out which write corresponds to a read. This example corresponds to the write and reads that occur within a fifo:
 ```
   assert property (@(posedge clk) DUT.valid_wr |-> !full);
@@ -200,7 +199,7 @@ The following example says, when there is a valid write, we are going to store t
    ap_check_output : assert property (check_output);
    
 ```
-### Reference Queue on a FIFO
+## Reference Queue on a FIFO
 This is the same example as the previous queue, but with a FIFO. 
 ```
    assert property (@(posedge clk) DUT.valid_wr |-> !full);
