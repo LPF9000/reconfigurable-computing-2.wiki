@@ -96,6 +96,24 @@ Now we disable the other initial blocks so that the simulation terminates:
       $display("Tests completed.");
    end 
 ```
+## Checking Output
+Since we are tracking the previous values, we can just directly compare the output to those values. This is a much cleaner strategy than waiting for the output to change. Basically, instead of preserving values, waiting for output to change, and then comparing, we just save previous values and compare with the current output value. This way, we are always checking outputs on the rising edge.
+```
+   always begin : check_output
+      @(posedge clk);
+```                
+If enable was asserted, out should be equal to the previous in:
+```
+      if (prev_en && prev_in != out)
+        $display("ERROR (time %0t): out = %d instead of %d.", $time, out, prev_in);
+```
+If enable wasn't asserted, the output shouldn't change:
+```
+      if (!prev_en && out != prev_out)
+        $display("ERROR (time %0t): out = %d instead of %d.", $time, out, prev_out);     
+   end // end always block
+endmodule
+```
 ## Assertions
 
 ### Immediate Assertions
