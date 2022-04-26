@@ -133,7 +133,38 @@ Here we check to make sure both inputs are tested with their maximum amounts. To
    cp_in0_max : cover property (@(posedge clk) in0 == {WIDTH{1'b1}});
    cp_in1_max : cover property (@(posedge clk) in1 == {WIDTH{1'b1}});
 ```
+### Covergroups and Coverpoints
+Properties work well for specific properties, but they don't easily give much information about the range of values tested. Covergroups and points provide a convenient construct for such coverage. 
 
+In this example, we have an adder of WIDTH bits where we will use a covergroup that will test coverage of different possible values, sampled on a rising clock edge.
+```
+  covergroup cg @(posedge clk);
+```
+Coverpoints specify variables (or other cover points) that should be sampled. By default, each coverpoint will have all its possible values divided up into at most 64 bins. For these two variables, there are only two possible values, so there will be a bin for `1'b0` occurrences and a bin for `1'b1`: occurrences.
+```
+      cin : coverpoint carry_in;
+      cout : coverpoint carry_out;
+```      
+This following will similarly track values of in0 and in1, but since these will have far more values for any reasonable WIDTH parameter, most situations will divide up all the values into 64 bins, and track occurrences of values that fall into each bin:
+```
+      in0_bin : coverpoint in0;
+      in1_bin : coverpoint in1;
+```
+If you want more (or fewer) bins, you can use the `option.auto_bin_max` parameter. For example, the following will do coverage of all possible in0 values by creating a separate bin for each possible value. NOTE: using this strategy for any significant `WIDTH` will run out of memory: 
+```
+      in0_complete : coverpoint in0 {option.auto_bin_max = 2**WIDTH;}
+```
+### Cross Coverage
+The following are two ways of checking all possible combinations of in0 andin1, either by coverpoint name, or variable name. This technique is called cross coverage.
+
+For this cross, we are crossing existing coverpoints. Because each of those points most likely has 64 bins, the cross coverage will have 64*64 = 4096 bins. Because this testbench is only performing 1000 random tests, it is impossible for us to achieve 100% coverage here:
+```
+      in0_cross_in1 : cross in0_bin, in1_bin;
+```
+Here we perform a cross of all the input values. It appears that these inputs are binned first before being crossed, which makes this cross equivalent to the previous one:
+```
+      in0_cross_in1_2 : cross in0, in1;     
+```
 # Advanced Testbench Techniques
 ## Reference Queue
 This example uses a localparam in the module declaration:
