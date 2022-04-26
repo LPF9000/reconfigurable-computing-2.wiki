@@ -1,6 +1,46 @@
 # Simple testbenches and basics
+The following will demonstrate to create a simple testbench for a 2x1 mux. 
+
+## Initial Setup
+Verilog uses metric-less time literals (e.g. #20), which requires this extra timescale information for the simulator to work. 
+* The first value is time unit (e.g. for 1 ns, #20 = 20 ns)
+* The second value is the precision for rounding: 
+* * e.g. for 1ns/1ns, #0.42 = 0 ns.
+For 1ns/1ns, #0.65 = 1ns.
+[Click the following for more detail](https://www.chipverify.com/verilog/verilog-timescale)
+First, we set the timescale:
+```
+`timescale 1 ns/10 ps // 1 ns time unit, 10 ps precision
+```
+The testbench is just a module with no I/O, so we instantiate it as such:
+```
+module mux2x1_tb;
+```
+Next, declare local logic for I/O. It is suggested using the same name as the module's I/O when possible to simplify the port connections:
+```
+   logic in0, in1, sel, out;
+```
+Create a variable to store the correct output for comparison:
+```
+   logic correct_out;           
+``` 
+We then define a period of time between tests. Uses specified timescale (ns):
+```
+   localparam period = 20;
+```   
+The following nstantiates the module we want to test. The typical SV naming convention is `DUT` for _design under test_.
+```
+   mux2x1 DUT (.*);
+```
+When we print messages later on, we will want to display the time. If we don't specify the format, the time won't have any units, and we won't be able to move the cursor to a message in a simulator GUI. In this example, we set the time units to nanosecond scale:
+[Click Here for Formatting](https://www.chipverify.com/verilog/verilog-timeformat)
+```
+        $timeformat(-9, 0, " ns");
+```
 ## Generating a clock
-Instead of this:
+
+
+Generating a clock with a 10ns period (timescale is 1ns). We do this initial block with an infinite loop because we will later use a disable statement, which is similar to a break statement. The disable will move execution to the end of the initial block, which breaks the loop:
 ```
    initial begin : generate_clock
       clk = 1'b0;
@@ -8,18 +48,53 @@ Instead of this:
         #5 clk = !clk;
    end
 ```
-Use this:
+After we run our tests, we disable the other initial blocks so that the simulation terminates:
 ```
-   initial begin : generate_clock
-      clk = 1'b0;
-      while(1)
-        #5 clk = !clk;
-   end
-```
-Here we change the always block to an initial block with an infinite loop. We do this because we will later use a disable statement, which is similar to a break statement. The disable will move execution to the end of the initial block, which breaks the loop.
-```
-      // Disable the other initial blocks so that the simulation terminates.
       disable generate_clock;
+```
+## Driving Inputs
+Now that we know how to setup a testbench, we need to drive our inputs and perform some tests. 
+The following is an example of a testbench for a register. First, we create an initial begin to drive the inputs:
+```
+   initial begin : drive_inputs
+      $timeformat(-9, 0, " ns");
+```
+Next we create a reset condition and wait for 5 cycles:
+```
+      rst <= 1'b1;
+      in <= '0;      
+      en <= 1'b0;
+
+      for (int i=0; i < 5; i++)
+        @(posedge clk);
+```
+Clear the reset on the negative edge of the clock and wait until the next `posedge`:
+```
+      @(negedge clk);
+      rst <= 1'b0;
+      @(posedge clk);
+```
+Now that we took care of the initial reset, we can generate `NUM_TESTS` random inputs, once per cycle:
+```
+      for (int i=0; i < NUM_TESTS; i++) begin    
+         in <= $random;
+         en <= $random;
+```
+Instead of having one process write some signals, and other process write other signals, we should just have one process write and one process read, and make sure to write using non-blocking assignments:
+```
+         prev_en <= en;
+         prev_in <= in;
+         prev_out <= out;
+         @(posedge clk);
+      end
+```
+Now we disable the other initial blocks so that the simulation terminates:
+```
+      disable generate_clock;
+      disable check_output;
+      
+      $display("Tests completed.");
+   end 
 ```
 ## Assertions
 
