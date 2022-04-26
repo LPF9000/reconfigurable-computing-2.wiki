@@ -260,14 +260,13 @@ Here we perform a cross of all the input values. It appears that these inputs ar
 ```
 # Advanced Testbench Techniques
 ## Reference Queue
+The following example replicates a delay module, which imitates a shift register inside of a delay. 
 This example uses a localparam in the module declaration:
 ```
    localparam logic [WIDTH-1:0] RESET_VALUE = '0; 
 ```
-Example code:
+A queue is similar to an unpacked array, but is declared with a `$` for the range:
 ```
-   // A queue is similar to an unpacked array, but is declared with a $ for
-   // the range.
    logic [WIDTH-1:0] reference_queue[$];
    
    always_ff @(posedge clk or posedge rst)
@@ -276,29 +275,24 @@ Example code:
         for (int i=0; i < CYCLES; i++) reference_queue = {reference_queue, RESET_VALUE};
      end
      else if (en) begin
-        // Update the queue by popping the front and pushing the new input.
+```
+Update the queue by popping the front and pushing the new input:
+```
         reference_queue = {reference_queue[1:$], in};
      end
-     
-   // The output should simply always be the front of the reference queue.
-   // IMPORTANT: In previous examples, we saw race conditions being caused by
-   // one process writing with blocking assignments, and another process reading
-   // those values. There is no race condition here because an assert property
-   // always samples the "preponed" values of the referenced signals. In other
-   // words, you can think of the sampled values as the ones before the
-   // simulator updates anything on a clock edge. Alternatively, you can think
-   // of the values as the ones just before the posedge of the clock.
-   // Interestingly, this means that any reference to the clock here will always
-   // be 0, because the clock is always 0 right before a rising clock edge.
+```
+The output should simply always be the front of the reference queue.
+**IMPORTANT**: Race conditions can be caused by one process writing with blocking assignments, and another process reading those values. There is no race condition here because an assert property always samples the "preponed" values of the referenced signals. In other words, you can think of the sampled values as the ones before the simulator updates anything on a clock edge. Alternatively, you can think of the values as the ones just before the posedge of the clock.
+Interestingly, this means that any reference to the clock here will always be 0, because the clock is always 0 right before a rising clock edge:
+```
    assert property(@(posedge clk) out == reference_queue[0]);
 ```
-The above replicates a delay module, which imitates a shift register inside of a delay. 
 
 ## Tagging and Serving
 The following example is using Tagging and Serving so we can track the writes, so when a read occurs, we can find out which write corresponds to a read. This example corresponds to the write and reads that occur within a fifo:
 ```
   assert property (@(posedge clk) DUT.valid_wr |-> !full);
-   assert property (@(posedge clk) DUT.valid_rd |-> !empty);
+  assert property (@(posedge clk) DUT.valid_rd |-> !empty);
 
    int tag=0, serving=0;   
    function void inc_tag();
@@ -314,17 +308,15 @@ The following example says, when there is a valid write, we are going to store t
 ```
    property check_output;
       int wr_tag;
-      logic [WIDTH-1:0] data;
-     
+      logic [WIDTH-1:0] data;     
     
       @(posedge clk) (wr_en && !full, wr_tag=tag, inc_tag(), data=wr_data) |-> first_match(##[1:$] (rd_en && !empty && serving==wr_tag, inc_serving())) ##1 rd_data==data;
    endproperty
             
-   ap_check_output : assert property (check_output);
-   
+   ap_check_output : assert property (check_output);  
 ```
 ## Reference Queue on a FIFO
-This is the same example as the previous queue, but with a FIFO. 
+This is the same example as the previous queue, but with a FIFO. The following will imitate the functionality of a FIFO with a queue:
 ```
    assert property (@(posedge clk) DUT.valid_wr |-> !full);
    assert property (@(posedge clk) DUT.valid_rd |-> !empty);
@@ -332,26 +324,30 @@ This is the same example as the previous queue, but with a FIFO.
    logic [WIDTH-1:0] correct_rd_data;   
    logic [WIDTH-1:0] reference[$];
 
-   // Imitate the functionality of the FIFO with a queue
    always_ff @(posedge clk or posedge rst)
      if (rst) begin
         reference = {};
      end
      else begin
-     
-         // save to a variable so we can see what is happening within the queue
+```
+We can save to a variable so we can see what is happening within the queue at the first position:
+```
         correct_rd_data = reference[0];       
-        
-        // Pop the front element on a valid read
+```        
+Next, pop the front element on a valid read:
+```
         if (rd_en && !empty) begin
            reference = reference[1:$];
         end
-
-        // Push the write data on a valid write.
+```
+Push the write data on a valid write:
+```
         if (wr_en && !full) begin
            reference = {reference, wr_data};
         end    
       end
-   
+```
+Assertion property to determin if the `rd_data` is correct:
+```
    assert property(@(posedge clk) rd_en && !empty |=> rd_data == correct_rd_data); 
-   ```
+```
